@@ -3,7 +3,12 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Mi oficina</title>
+<title>Mi Oficina</title>
+<meta name="theme-color" content="#21182f">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/office.ico">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 <link rel="stylesheet" href="styles.css">
 </head>
 <body>
@@ -91,6 +96,12 @@
       <p id="chat-detail">Seleccioná un agente.</p>
       <button id="cancel-turn" class="secondary" type="button" hidden>Frenar</button>
     </header>
+    <details id="chat-task" hidden>
+      <summary><strong id="task-owner"></strong><span id="task-preview"></span></summary>
+      <p id="task-text"></p>
+      <button id="task-parent" class="secondary" type="button" hidden></button>
+    </details>
+    <div id="chat-delegates" role="group" aria-label="Agentes trabajando en este pedido" hidden></div>
     <div id="chat-messages" role="log" aria-live="polite"></div>
     <div id="failed-review" hidden>
       <p id="failure-description"></p>
@@ -102,6 +113,10 @@
       <summary>Cómo delegar en Qwen con revisión de Codex</summary>
       <p>«En Mi Oficina, escribí una especificación breve para agregar un contador de caracteres al chat. Delegale el cambio a Qwen y pedile a Codex que lo revise cuando termine».</p>
     </details>
+    <div id="history-bar" hidden>
+      <span>Historial · Solo lectura</span>
+      <button id="history-activate" type="button" class="secondary">Activar</button>
+    </div>
     <form id="chat-form">
       <input id="chat-input" type="text" aria-label="Mensaje" placeholder="Escribí un mensaje…" autocomplete="off">
       <button id="send-message" class="primary" type="submit">Enviar</button>
@@ -175,5 +190,6 @@
 <script src="office-life.js"></script>
 <script src="office-art.js"></script>
 <script src="app.js"></script>
+<script src="pwa.js"></script>
 </body>
 </html>

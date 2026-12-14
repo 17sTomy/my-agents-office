@@ -102,8 +102,10 @@ canvas#office-canvas { display: block; width: 100%; height: auto; image-renderin
 .agent-labels { position: absolute; inset: 0; pointer-events: none; }
 .agent-labels > div { position: absolute; translate: -50% -100%; display: grid; justify-items: center; width: max-content; max-width: 106px; padding: 2px 5px; border: 1px solid #b39ab7; border-radius: 4px; background: #30233fee; color: #fff8ec; font: 650 10px/1.18 "Segoe UI", system-ui, sans-serif; }
 .agent-labels > div.selected { background: #f7d19a; color: #2e203c; border-color: #54384b; z-index: 1; }
+.agent-labels > div.delegated { max-width: 138px; border-color: #d6b581; }
 .agent-labels span, .agent-labels small { max-width: 100%; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
 .agent-labels small { color: #cce1bd; font: 9px/1.25 var(--mono); }
+.agent-labels .map-task { color: #ffdda6; font: 10px/1.2 "Segoe UI", system-ui, sans-serif; }
 .agent-labels > div.failed span::before { content: "• "; color: #ff967c; }
 .agent-labels > div.failed.selected span::before { color: #a63841; }
 .agent-labels > div.selected small { color: #584154; }
@@ -131,6 +133,17 @@ canvas#office-canvas { display: block; width: 100%; height: auto; image-renderin
 #chat-model { grid-row: 2; color: #f4d2a3; font: 11px/1.25 var(--mono); }
 #chat-detail { grid-row: 3; }
 #cancel-turn { grid-column: 3; grid-row: 1; font-size: 11px; padding: 2px 6px; line-height: 1.18; }
+#chat-task { flex: none; max-height: 34%; overflow: auto; background: #33263f; padding: 6px 14px; font-size: 12px; overflow-wrap: anywhere; }
+#chat-task summary { color: var(--accent); cursor: pointer; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#task-preview { display: block; overflow: hidden; color: var(--text); text-overflow: ellipsis; }
+#chat-task[open] #task-preview { display: none; }
+#chat-task[open] summary { white-space: normal; }
+#task-text { white-space: pre-wrap; margin: 4px 0 6px; }
+#chat-delegates { display: flex; gap: 6px; padding: 6px 12px; flex: none; overflow-x: auto; scrollbar-width: thin; scrollbar-color: #675476 transparent; }
+#chat-delegates button, #task-parent, #history-activate { font-size: 12px; padding: 5px 8px; border-radius: 8px; }
+#chat-delegates button { flex: none; max-width: 100%; overflow: hidden; text-overflow: ellipsis; color: var(--green); }
+#task-parent { max-width: 100%; white-space: normal; overflow-wrap: anywhere; }
+#history-bar { display: flex; flex: none; align-items: center; justify-content: space-between; gap: 6px; padding: 8px 14px; background: #20192e; color: var(--muted); font-size: 12px; }
 #failed-review { margin: 0 14px 10px; padding: 12px; color: #ffe4cf; background: #493042; border-radius: 12px; font-size: 13px; }
 #retry-review { margin-top: 9px; background: #f4c38b; color: #3c2532; font-size: 12px; }
 #retry-review:hover { background: #ffdcab; }
@@ -172,7 +185,8 @@ dialog menu { display: flex; gap: 8px; justify-content: flex-end; margin: 14px 0
 .member + .member { border-top: 1px solid var(--line); }
 .member strong, .member small { display: block; overflow-wrap: anywhere; }
 .member small { margin-top: 3px; color: var(--muted); }
-.member-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 5px; }
+.member-task { grid-column: 1 / -1; grid-row: 2; margin-top: -4px; padding-left: 46px; color: #f2cca3; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-size: 12px; }
+.member-actions { grid-column: 3; grid-row: 1; display: flex; flex-wrap: wrap; align-items: center; gap: 5px; }
 #team-dialog button { border-radius: 8px; padding: 6px 9px; font-size: 12px; }
 .member-actions button:last-child { color: #ffb7ac; background: #452e43; }
 .member-actions button[aria-pressed="true"] { background: #584468; color: var(--accent); }
@@ -218,7 +232,8 @@ dialog menu { display: flex; gap: 8px; justify-content: flex-end; margin: 14px 0
   .office-actions button { padding: 6px 7px; }
   #model-controls { order: 1; margin: 0; justify-content: space-between; width: 100%; }
   .member { grid-template-columns: auto minmax(0, 1fr); }
-  .member-actions { grid-column: 1 / -1; }
+  .member-actions { grid-column: 1 / -1; grid-row: auto; }
+  .member-task { padding-left: 0; }
   .primary, .secondary { padding-inline: 9px; }
 }
 @media (max-width: 470px) {

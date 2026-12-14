@@ -124,6 +124,9 @@ async function readTextFile(abs) {
 }
 
 async function api(req, res, url) {
+  if (url.pathname === "/api/health" && req.method === "GET") {
+    return { ok: true, service: "my-agents-office" };
+  }
   if (url.pathname === "/api/agents" && req.method === "GET") {
     return { ok: true, ...agents.data() };
   }
@@ -196,7 +199,7 @@ async function api(req, res, url) {
 
 function sendJSON(res, code, obj) {
   const body = JSON.stringify(obj);
-  res.writeHead(code, { "Content-Type": "application/json; charset=utf-8" });
+  res.writeHead(code, { "Content-Type": "application/json; charset=utf-8", "Cache-Control": "no-store" });
   res.end(body);
 }
 
@@ -221,8 +224,15 @@ const server = http.createServer(async (req, res) => {
     if (abs !== PUBLIC && !abs.startsWith(PUBLIC + path.sep))
       return sendJSON(res, 403, { ok: false, error: "Fuera de public" });
     const data = await fs.readFile(abs);
-    const type = abs.endsWith(".css") ? "text/css" : abs.endsWith(".js") ? "text/javascript" : "text/html";
-    res.writeHead(200, { "Content-Type": type + "; charset=utf-8" });
+    const types = {
+      ".html": "text/html; charset=utf-8", ".css": "text/css; charset=utf-8",
+      ".js": "text/javascript; charset=utf-8", ".webmanifest": "application/manifest+json",
+      ".ico": "image/x-icon", ".png": "image/png",
+    };
+    res.writeHead(200, {
+      "Content-Type": types[path.extname(abs)] || "application/octet-stream",
+      "Cache-Control": "no-cache", "X-Content-Type-Options": "nosniff",
+    });
     res.end(data);
   } catch (err) {
     // fs usa códigos string (ENOENT, etc.): mapear a HTTP.

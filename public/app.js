@@ -38,6 +38,22 @@ let teamSignature = "";
 function onFloor(agent) {
   return !SERVER || agent.coordinator || (!office.closed && (agent.present || agent.running));
 }
+function caller(agent) {
+  return sessions.get(agent?.parentId || agent?.assignedBy);
+}
+function origin(agent) {
+  const owner = caller(agent);
+  if (agent?.parentId) return owner ? "Subagente de " + owner.name : "Subagente";
+  if (agent?.assignedBy) return owner ? "Pedido de " + owner.name : "Tarea delegada";
+  return "";
+}
+function taskPreview(agent) {
+  return agent?.assignment?.slice(0, 180).replace(/\s+/g, " ").trim() || "";
+}
+function workStatus(agent) {
+  const status = agent.activity || STATE_LABELS[agent.state];
+  return [status, agent.running && agent.file].filter(Boolean).join(" · ");
+}
 let counter = 0;
 function addSession({ name, provider, project, avatar, state = "libre", parentId = null }) {
   const id = "ses-" + (++counter);
@@ -227,6 +243,11 @@ async function activate(agent) {
 async function changeMember(agent, action) {
   showError("", "team-error");
   if (action === "activate") return activate(agent);
+  if (action === "history") {
+    $("team-dialog").close();
+    selectSession(agent.id);
+    return;
+  }
   if (action === "edit") {
     editProfile(editingId === agent.id ? null : agent);
     renderTeam();
@@ -262,12 +283,20 @@ function renderTeam() {
     const name = document.createElement("strong");
     const info = document.createElement("small");
     name.textContent = agent.name;
-    const owner = sessions.get(agent.parentId)?.name;
     const project = serverProjects.find(item => item.id === agent.project)?.label;
-    const state = agent.running || agent.state === "fallido" ? STATE_LABELS[agent.state] :
+    const state = agent.running || agent.state === "fallido" || agent.state === "pausado" ? workStatus(agent) :
       agent.present ? "en la oficina" : "inactivo";
-    info.textContent = [agent.provider, project, owner && "Subagente de " + owner, state].filter(Boolean).join(" · ");
+    info.textContent = [agent.provider, project, state].filter(Boolean).join(" · ");
     label.append(name, info);
+    entry.append(badge, label);
+    const task = [origin(agent), taskPreview(agent)].filter(Boolean).join(" · ");
+    if (task) {
+      const assignment = document.createElement("p");
+      assignment.className = "member-task";
+      assignment.textContent = task;
+      assignment.title = task;
+      entry.append(assignment);
+    }
     const controls = document.createElement("div");
     controls.className = "member-actions";
     function button(text, action, disabled = false) {
@@ -292,10 +321,11 @@ function renderTeam() {
       controls.append(b);
     }
     button(onFloor(agent) ? "Chat" : "Activar", "activate");
+    if (!onFloor(agent)) button("Historial", "history");
     if (agent.present) button("Ocultar", "hide", agent.running);
     button("Editar", "edit", agent.directTurn || agent.running);
     button("Borrar", "remove", agent.directTurn || agent.running);
-    entry.append(badge, label, controls);
+    entry.append(controls);
     list.append(entry);
     if (focus) {
       const focused = [...controls.children].find(button => button.dataset.key === focus);
@@ -330,13 +360,21 @@ function drawOffice() {
     let label = mapLabels.get(target.id);
     if (!label) {
       label = document.createElement("div");
-      label.append(document.createElement("span"), document.createElement("small"));
+      const task = document.createElement("small");
+      task.className = "map-task";
+      label.append(document.createElement("span"), task, document.createElement("small"));
       $("agent-labels").append(label);
       mapLabels.set(target.id, label);
     }
     const session = sessions.get(target.id);
-    const detail = office.closed ? "" : session.file || session.activity || (session.running ? STATE_LABELS[session.state] : target.activity || "");
-    if (label.firstElementChild.textContent !== target.name) label.firstElementChild.textContent = target.name;
+    const owner = caller(session);
+    const name = owner ? target.name.slice(0, 12) + " ← " + owner.name : target.name;
+    const task = session.running ? taskPreview(session) : "";
+    const detail = office.closed ? "" : session.running ? workStatus(session) : target.activity || "";
+    if (label.firstElementChild.textContent !== name) label.firstElementChild.textContent = name;
+    if (label.children[1].textContent !== task) label.children[1].textContent = task;
+    label.children[1].hidden = !task;
+    label.classList.toggle("delegated", !!owner);
     if (label.lastElementChild.textContent !== detail) label.lastElementChild.textContent = detail;
     label.lastElementChild.hidden = !detail;
     label.classList.toggle("failed", session.state === "fallido");
@@ -424,10 +462,10 @@ function renderRoster() {
     const name = document.createElement("strong");
     name.textContent = session.name;
     const detail = document.createElement("small");
-    const parent = sessions.get(session.parentId);
-    const status = session.pendingTasks >= 3 ? session.pendingTasks + " pendientes" : STATE_LABELS[session.state];
-    detail.textContent = [session.coordinator ? "Orquestador" : parent ? "Subagente de " + parent.name : session.provider, status].join(" · ");
-    button.title = session.name;
+    const status = session.pendingTasks >= 3 ? session.pendingTasks + " pendientes" : workStatus(session);
+    const role = session.coordinator ? "Orquestador" : origin(session) || session.provider;
+    detail.textContent = [role, status].filter(Boolean).join(" · ");
+    button.title = [session.name, role, status, taskPreview(session)].filter(Boolean).join("\n");
     label.append(name, detail);
     button.append(badge, label);
     button.addEventListener("click", () => selectSession(session.id));
@@ -564,8 +602,55 @@ $("add-folder-btn").addEventListener("click", async () => {
 });
 if (SERVER) $("add-folder").hidden = false;
 
+function renderAssignment(session) {
+  const task = $("chat-task");
+  const owner = caller(session);
+  if (task.dataset.session !== session?.id) task.open = false;
+  task.dataset.session = session?.id || "";
+  task.hidden = !origin(session) && !session?.assignment;
+  if (!task.hidden) {
+    $("task-owner").textContent = origin(session) || "Tarea";
+    $("task-preview").textContent = taskPreview(session);
+    $("task-text").textContent = session.assignment || "No se registró la consigna original.";
+    $("task-parent").hidden = !owner;
+    if (owner) $("task-parent").textContent = (onFloor(owner) ? "Ver chat de " : "Ver historial de ") + owner.name;
+  }
+  const row = $("chat-delegates");
+  const workers = session ? [...sessions.values()].filter(agent => agent.running && caller(agent)?.id === session.id) : [];
+  row.hidden = !workers.length;
+  const signature = JSON.stringify(workers.map(agent => [agent.id, agent.name, workStatus(agent), taskPreview(agent)]));
+  if (row.dataset.signature === signature) return;
+  row.dataset.signature = signature;
+  row.replaceChildren();
+  for (const worker of workers) {
+    const button = document.createElement("button");
+    button.type = "button";
+    button.className = "secondary";
+    button.textContent = worker.name + " · " + workStatus(worker);
+    button.title = [origin(worker), taskPreview(worker), workStatus(worker)].filter(Boolean).join("\n");
+    button.addEventListener("click", () => selectSession(worker.id));
+    row.append(button);
+  }
+}
+$("task-parent").addEventListener("click", () => {
+  const parent = caller(sessions.get(selectedId));
+  if (parent) selectSession(parent.id);
+});
+$("history-activate").addEventListener("click", async () => {
+  const agent = sessions.get(selectedId);
+  if (!agent || onFloor(agent)) return;
+  $("history-activate").disabled = true;
+  try { await activate(agent); }
+  catch (error) { showError(error.message); }
+  finally { $("history-activate").disabled = false; }
+});
+
 function renderChat() {
   const ses = sessions.get(selectedId);
+  const history = !!ses && !onFloor(ses);
+  $("history-bar").hidden = !history;
+  $("chat-form").hidden = history;
+  renderAssignment(ses);
   const look = looks.get(selectedId);
   $("chat-portrait").hidden = !look;
   if (look) OfficeArt.portrait($("chat-portrait"), look, ses.coordinator);
@@ -581,13 +666,14 @@ function renderChat() {
   const parent = sessions.get(ses?.parentId);
   const workspace = serverProjects.find(project => project.id === ses?.project)?.label;
   $("chat-detail").textContent = ses
-    ? [ses.coordinator ? "Orquestador" : ses.provider, !ses.coordinator && workspace,
-        STATE_LABELS[ses.state], ses.pendingTasks > 0 && ses.pendingTasks + (ses.pendingTasks === 1 ? " pendiente" : " pendientes"),
-        ses.file || ses.lastFile, parent && "Subagente de " + parent.name].filter(Boolean).join(" · ")
+    ? [ses.running ? workStatus(ses) : history ? "Historial" : STATE_LABELS[ses.state],
+        ses.coordinator ? "Orquestador" : ses.provider, !ses.coordinator && workspace,
+        ses.pendingTasks > 0 && ses.pendingTasks + (ses.pendingTasks === 1 ? " pendiente" : " pendientes"),
+        !ses.running && ses.lastFile].filter(Boolean).join(" · ")
     : "Creá un agente para chatear.";
   $("chat-input").placeholder = ses?.coordinator ? "Dale una tarea al jefe…" : "Escribí un mensaje…";
   $("chat-detail").title = $("chat-detail").textContent;
-  $("chat-input").disabled = !ses || office.closed || office.transition === "close" ||
+  $("chat-input").disabled = !ses || history || office.closed || office.transition === "close" ||
     (office.transition === "stop-qwen" && ses.provider === "Qwen");
   let waitingForParent = false;
   for (let ancestor = parent; ancestor; ancestor = sessions.get(ancestor.parentId)) {
@@ -596,6 +682,7 @@ function renderChat() {
   $("send-message").disabled = $("chat-input").disabled || (SERVER && (ses.running || waitingForParent || sending.has(ses.id)));
   $("failed-review").hidden = !ses?.failure || ses.state !== "fallido";
   $("failure-description").textContent = ses?.failure || "";
+  $("retry-review").hidden = history;
   $("retry-review").disabled = $("send-message").disabled;
   $("cancel-turn").hidden = !SERVER || !ses?.running;
   $("cancel-turn").textContent = ses?.directTurn ? "Frenar" : "Frenar turno padre";
@@ -612,22 +699,29 @@ function renderChat() {
     hint.textContent = "Pedile una tarea y nombrá el proyecto o pegá la ruta de la carpeta entre comillas.";
     box.append(hint);
   }
+  if (ses && !ses.coordinator && !ses.messages.length && (history || ses.running)) {
+    const hint = document.createElement("p");
+    hint.className = "chat-hint";
+    hint.textContent = history ? "No hay mensajes guardados." : "Todavía no hay mensajes de este agente.";
+    box.append(hint);
+  }
   for (const m of ses?.messages || []) {
+    const assigned = sessions.get(m.agentId);
     const div = document.createElement("div");
     div.className = "msg" + (m.who === "yo" ? " me" : m.who === "sistema" ? " system" : "");
     const b = document.createElement("b");
-    b.textContent = { yo: "vos", sistema: "Oficina", jefe: "Jefe" }[m.who] || ses?.name || "Oficina";
+    b.textContent = m.who === "yo" ? "vos" : m.who === "sistema" ? "Oficina" :
+      m.who === "jefe" ? "Jefe" : assigned?.name || m.who || ses?.name || "Oficina";
     const span = document.createElement("span");
     span.textContent = m.text;
     span.className = "msg-text";
     div.append(b, span);
-    const assigned = sessions.get(m.agentId);
-    if (assigned) {
+    if (assigned && assigned.id !== ses.id) {
       const open = document.createElement("button");
       open.type = "button";
       open.className = "secondary msg-agent";
-      open.textContent = "Abrir chat de " + assigned.name;
-      open.addEventListener("click", () => activate(assigned).catch(error => showError(error.message)));
+      open.textContent = (onFloor(assigned) ? "Ver chat de " : "Ver historial de ") + assigned.name;
+      open.addEventListener("click", () => selectSession(assigned.id));
       div.append(open);
     }
     box.append(div);
@@ -756,12 +850,14 @@ $("agent-form").addEventListener("submit", async (event) => {
 function render() { renderWorkspace(); drawOffice(); renderChat(); renderRoster(); }
 
 function applyAgents({ agents, office: state }) {
+  const previous = sessions.get(selectedId);
   office = state;
   sessions.clear();
   for (const agent of agents) sessions.set(agent.id, agent);
   // Streamed tokens should not replace buttons while someone is selecting an agent.
   const signature = JSON.stringify([state.closed, state.transition, agents.map(agent => [
     agent.id, agent.name, agent.avatar, agent.project, agent.parentId, agent.state, agent.present,
+    agent.assignedBy, taskPreview(agent), agent.activity, agent.file,
     agent.running, agent.directTurn, agent.pendingTasks, agent.coordinator,
   ])]);
   const teamChanged = signature !== teamSignature;
@@ -770,7 +866,10 @@ function applyAgents({ agents, office: state }) {
     looks = OfficeArt.appearances(agents);
   }
   for (const id of drafts.keys()) if (!sessions.has(id)) drafts.delete(id);
-  if (!sessions.has(selectedId) || !onFloor(sessions.get(selectedId))) {
+  const selected = sessions.get(selectedId);
+  // Un agente temporal puede salir del mapa mientras se está leyendo su respuesta.
+  // Solo cambiamos de chat al ocultar manualmente al agente, borrarlo o cerrar.
+  if (!selected || (!onFloor(selected) && (previous?.present || office.closed))) {
     if (sessions.has(selectedId)) drafts.set(selectedId, $("chat-input").value);
     selectedId = agents.find(agent => agent.coordinator)?.id || agents[0]?.id || null;
     $("chat-input").value = drafts.get(selectedId) || "";

@@ -2,7 +2,9 @@
 
 Una oficina en pixel art para trabajar con agentes de programación. Pedile una tarea al Jefe, seguí los archivos que toca cada agente y abrí su conversación desde el mapa. La interfaz y el servidor corren en Windows. Codex usa tu cuenta y Qwen se ejecuta localmente con PolyStrata y OpenCode en Ubuntu.
 
-![La oficina con personajes de demostración en sus escritorios, el living, la cocina, la sala de juegos y el casino](docs/office.png)
+![Agentes programando, tomando café y jugando al bowling en la oficina animada](docs/office.gif)
+
+[Ver una imagen estática](docs/office.png)
 
 ## Probar la oficina
 
@@ -18,6 +20,18 @@ npm start
 
 Abrí [Mi oficina](http://127.0.0.1:8741/). El servidor usa los módulos incorporados en Node. No requiere instalar paquetes npm. El puerto se puede cambiar con `PORT`.
 
+### Acceso desde el escritorio de Windows
+
+Con PowerShell 7, Node.js y Microsoft Edge instalados, creá el acceso directo desde la carpeta de la aplicación.
+
+```powershell
+.\scripts\install-desktop.ps1
+```
+
+Al abrir **Mi Oficina** desde el escritorio, el lanzador inicia el servidor si hace falta y abre una ventana independiente. El equipo conserva el estado de la oficina y Qwen arranca cuando recibe trabajo. Mantené la carpeta en la misma ubicación o repetí la instalación tras moverla.
+
+También podés usar **Instalar** desde Edge si el navegador ofrece instalar la PWA. Para iniciar el servidor después de reiniciar Windows, usá el acceso creado por el script.
+
 ## Primer encargo
 
 En **Archivos**, agregá una carpeta de trabajo. Para que Codex y Qwen colaboren sobre los mismos archivos, elegí una carpeta de Windows accesible desde Ubuntu bajo `/mnt`. Conviene empezar con un repositorio con los cambios previos guardados, para que el revisor pueda comparar el resultado.
@@ -25,6 +39,8 @@ En **Archivos**, agregá una carpeta de trabajo. Para que Codex y Qwen colaboren
 > Prepará una especificación breve para agregar un contador de caracteres al chat. Delegá solo ese cambio a Qwen y, cuando termine, pedile a Codex que lo revise en solo lectura.
 
 El Jefe puede reutilizar una sesión libre o crear una nueva. Si se solicitó la revisión y Qwen entrega un resultado, la oficina inicia otro turno de Codex con permisos de lectura en el mismo proyecto. El informe aparece en el chat del Jefe. Revisá los cambios y las pruebas antes de aceptarlos.
+
+Los subagentes aparecen cuando el proveedor informa una tarea. Reciben un nombre y un retrato aleatorios. Sobre el personaje podés ver quién pidió el trabajo y su actividad. Cuando terminan, el informe va al chat del padre y el personaje sale del mapa. En **Equipo → Historial** podés leer la conversación sin reactivarlo.
 
 | Control | Qué hace |
 | --- | --- |
@@ -54,3 +70,5 @@ El Jefe puede reutilizar una sesión libre o crear una nueva. Si se solicitó la
 El servidor escucha en la interfaz local. No lo expongas a Internet. La lista de carpetas se guarda en `projects.json` y los mensajes en `%LOCALAPPDATA%\MiOficina\agents.json` o en `OFFICE_CHAT_STORE`. Estos archivos pueden contener datos privados. Codex puede recibir contenido del proyecto y el informe de Qwen cuando se solicita una revisión.
 
 Ejecutá `npm test` para probar las actividades, el movimiento, la personalización de personajes, la cola de Qwen y la delegación a Codex. La suite usa datos simulados y no enciende los modelos.
+
+El GIF se genera con el mismo código que dibuja el mapa y un elenco de demostración. Para regenerarlo, ejecutá `node scripts/render-preview.cjs` con Node.js 22.12 o posterior y los módulos opcionales `@napi-rs/canvas@0.1.100` y `sharp@0.35.5` disponibles en `NODE_PATH`.
