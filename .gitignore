@@ -1,0 +1,24 @@
+# Local project paths, chats, temporary profiles and notes
+/projects.json
+/projects.json.tmp
+/SPEC.md
+agents.json*
+.env*
+*.local.*
+*.log
+*.tmp
+*.sqlite*
+*.db*
+*.bak
+*.pem
+*.key
+*.gguf
+*.safetensors
+*.prof
+.codex/
+.opencode/
+.vscode/
+node_modules/
+coverage/
+Thumbs.db
+.DS_Store

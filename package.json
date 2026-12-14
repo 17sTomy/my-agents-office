@@ -1,0 +1,13 @@
+{
+  "name": "my-agents-office",
+  "version": "0.3.0",
+  "private": true,
+  "description": "Oficina isométrica local para trabajar con agentes de Codex y Qwen.",
+  "scripts": {
+    "start": "node server.js",
+    "test": "node --test"
+  },
+  "engines": {
+    "node": ">=22"
+  }
+}

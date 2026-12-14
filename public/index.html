@@ -1,0 +1,179 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mi oficina</title>
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<div class="starfield" aria-hidden="true"></div>
+<header class="topbar">
+  <div class="brand">
+    <span class="brand-pixel" aria-hidden="true"></span>
+    <h1>Mi oficina</h1>
+    <span id="demo-tag" class="tag">Demo</span>
+  </div>
+  <div class="office-actions">
+    <button id="team-toggle" class="secondary" type="button" aria-haspopup="dialog" hidden>Equipo</button>
+    <button id="workspace-toggle" class="secondary" type="button" aria-expanded="false" aria-controls="workspace">Archivos</button>
+    <button id="new-agent" class="primary" type="button" aria-haspopup="dialog"><span aria-hidden="true">+</span> Nuevo agente</button>
+    <button id="office-toggle" class="secondary" type="button" hidden>Cerrar oficina</button>
+  </div>
+</header>
+<p id="office-error" class="chat-error" role="alert" hidden></p>
+<p id="office-notice" role="status" hidden></p>
+
+<main id="layout" class="layout workspace-closed">
+  <aside id="workspace" class="panel" aria-labelledby="workspace-title" hidden>
+    <header class="panel-heading"><h2 id="workspace-title">Workspace</h2></header>
+    <label class="field project-field">Proyecto
+      <select id="project-select"></select>
+    </label>
+    <div id="add-folder" class="folder-form" hidden>
+      <label class="field">Agregar carpeta
+        <input id="folder-path" type="text" placeholder="Ruta del proyecto">
+      </label>
+      <button id="add-folder-btn" class="secondary" type="button">Agregar</button>
+    </div>
+    <div id="file-list" class="file-list" role="group" aria-label="Archivos"></div>
+    <div class="preview">
+      <h3 id="preview-name">Vista previa</h3>
+      <pre id="file-preview" aria-live="polite">Elegí un archivo.</pre>
+    </div>
+  </aside>
+
+  <section id="office" aria-label="Oficina">
+    <header class="room-heading">
+      <div class="room-title"><h2>Oficina</h2><span id="office-count" class="room-count"></span></div>
+      <div id="model-controls" hidden>
+        <span id="qwen-status" role="status">Qwen</span>
+        <button id="stop-qwen" type="button" class="secondary">Apagar Qwen</button>
+      </div>
+      <div class="room-zoom" role="group" aria-label="Zoom del mapa">
+        <button id="zoom-out" type="button" aria-label="Alejar" title="Alejar">−</button>
+        <button id="zoom-reset" type="button" aria-label="Restablecer zoom" title="Restablecer zoom">100 %</button>
+        <button id="zoom-in" type="button" aria-label="Acercar" title="Acercar">+</button>
+      </div>
+    </header>
+    <div class="room-frame">
+      <div id="room-viewport" class="room-viewport" tabindex="0" aria-label="Vista del mapa. Usá más y menos para el zoom. Arrastrá o usá las flechas para desplazarte.">
+        <div id="room-map" class="room-map">
+          <canvas id="office-canvas" width="880" height="542" aria-label="Mapa isométrico en pixel art de la oficina. Seleccioná un agente desde el mapa o la lista."></canvas>
+          <div id="agent-labels" class="agent-labels" aria-hidden="true"></div>
+        </div>
+      </div>
+    </div>
+    <div class="room-footer">
+      <label class="demo-state">Estado de muestra
+        <select id="demo-state">
+          <option value="libre">Disponible</option>
+          <option value="leyendo">Leyendo</option>
+          <option value="editando">Editando</option>
+          <option value="ejecutando">Ejecutando</option>
+          <option value="a_full">A full</option>
+          <option value="cafe">Tomando café</option>
+          <option value="descansando">Descansando</option>
+          <option value="esperando">Esperando permiso</option>
+          <option value="cola">En cola</option>
+          <option value="fin">Finalizado</option>
+        </select>
+      </label>
+    </div>
+    <div id="agent-roster" class="agent-roster" role="group" aria-label="Personajes de la oficina"></div>
+  </section>
+
+  <aside id="chat" class="panel" aria-label="Chat">
+    <header class="panel-heading chat-heading">
+      <canvas id="chat-portrait" width="36" height="36" aria-hidden="true"></canvas>
+      <h2 id="chat-title">Chat</h2>
+      <p id="chat-model" hidden></p>
+      <p id="chat-detail">Seleccioná un agente.</p>
+      <button id="cancel-turn" class="secondary" type="button" hidden>Frenar</button>
+    </header>
+    <div id="chat-messages" role="log" aria-live="polite"></div>
+    <div id="failed-review" hidden>
+      <p id="failure-description"></p>
+      <button type="button" id="retry-review" class="secondary">Reintentar tarea</button>
+    </div>
+    <div id="chat-permission" class="chat-permission" hidden></div>
+    <p id="chat-error" class="chat-error" role="status" hidden></p>
+    <details id="chief-example" hidden>
+      <summary>Cómo delegar en Qwen con revisión de Codex</summary>
+      <p>«En Mi Oficina, escribí una especificación breve para agregar un contador de caracteres al chat. Delegale el cambio a Qwen y pedile a Codex que lo revise cuando termine».</p>
+    </details>
+    <form id="chat-form">
+      <input id="chat-input" type="text" aria-label="Mensaje" placeholder="Escribí un mensaje…" autocomplete="off">
+      <button id="send-message" class="primary" type="submit">Enviar</button>
+    </form>
+  </aside>
+</main>
+
+<dialog id="team-dialog" aria-labelledby="team-heading">
+  <header class="dialog-head"><h2 id="team-heading">Equipo</h2><button id="team-close" class="secondary" type="button">Listo</button></header>
+  <div id="team-list"></div>
+  <form id="profile-form" aria-labelledby="profile-title" hidden>
+    <h3 id="profile-title"></h3>
+    <div class="profile-fields">
+      <label>Nombre
+        <input id="profile-name" type="text" maxlength="24" required autocomplete="off">
+      </label>
+      <label>Apariencia
+        <span class="avatar-choice">
+          <span class="avatar-preview" aria-hidden="true"><canvas id="profile-preview" class="agent-icon" hidden></canvas></span>
+          <select id="profile-avatar"></select>
+        </span>
+      </label>
+    </div>
+    <menu>
+      <button class="secondary" type="button" id="profile-cancel">Cancelar</button>
+      <button class="primary" type="submit" id="profile-save">Guardar</button>
+    </menu>
+  </form>
+  <p id="team-error" class="chat-error" role="alert" hidden></p>
+</dialog>
+
+<dialog id="confirm-dialog" aria-labelledby="confirm-title">
+  <form method="dialog">
+    <h2 id="confirm-title"></h2>
+    <p id="confirm-text"></p>
+    <menu>
+      <button class="secondary" value="cancel" autofocus>Cancelar</button>
+      <button class="primary" value="ok" id="confirm-ok"></button>
+    </menu>
+  </form>
+</dialog>
+
+<dialog id="agent-dialog">
+  <form method="dialog" id="agent-form">
+    <h2>Nuevo agente</h2>
+    <label>Proveedor
+      <select name="provider"><option>Qwen</option><option>Codex</option></select>
+    </label>
+    <label>Proyecto
+      <select id="dialog-project" name="project"></select>
+    </label>
+    <label>Nombre (opcional)
+      <input name="name" type="text" maxlength="24" placeholder="Al azar" autocomplete="off">
+    </label>
+    <label>Apariencia
+      <span class="avatar-choice">
+        <span class="avatar-preview" aria-hidden="true" title="Los colores se asignan al crear el agente."><canvas id="agent-preview" class="agent-icon" hidden></canvas></span>
+        <select id="agent-avatar" name="avatar"></select>
+      </span>
+    </label>
+    <p id="agent-form-error" class="chat-error" role="status" hidden></p>
+    <menu>
+      <button class="secondary" type="button" id="cancel-dialog">Cancelar</button>
+      <button class="primary" type="submit" value="ok">Crear</button>
+    </menu>
+  </form>
+</dialog>
+
+<script src="game-room.js"></script>
+<script src="gaming-desks.js"></script>
+<script src="office-life.js"></script>
+<script src="office-art.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
